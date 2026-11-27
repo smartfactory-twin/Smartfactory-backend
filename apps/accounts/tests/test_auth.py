@@ -46,7 +46,7 @@ def regular_user(db):
     )
 
 
-# ─── REGISTER ─────────────────────────────────────────────────────────────────
+# REGISTER 
 
 @pytest.mark.django_db
 class TestRegister:
@@ -96,7 +96,7 @@ class TestRegister:
         assert 'administrateur' in str(response.data).lower() or 'admin' in str(response.data).lower()
 
 
-# ─── LOGIN ───────────────────────────────────────────────────────────────────
+# LOGIN ──
 
 @pytest.mark.django_db
 class TestLogin:
@@ -138,7 +138,7 @@ class TestLogin:
         assert response.status_code == 403
 
 
-# ─── LOGOUT ──────────────────────────────────────────────────────────────────
+# LOGOUT ─
 
 @pytest.mark.django_db
 class TestLogout:
@@ -161,7 +161,7 @@ class TestLogout:
         assert response.status_code == 401
 
 
-# ─── TOKEN REFRESH ───────────────────────────────────────────────────────────
+# TOKEN REFRESH──
 
 @pytest.mark.django_db
 class TestTokenRefresh:
@@ -183,7 +183,7 @@ class TestTokenRefresh:
         assert response2.status_code == 401
 
 
-# ─── PASSWORD RESET ──────────────────────────────────────────────────────────
+# PASSWORD RESET─
 
 @pytest.mark.django_db
 class TestPasswordReset:
@@ -206,7 +206,7 @@ class TestPasswordReset:
         assert 'Réinitialisation' in mail.outbox[0].subject
 
 
-# ─── PASSWORD RESET CONFIRM ──────────────────────────────────────────────────
+# PASSWORD RESET CONFIRM──
 
 @pytest.mark.django_db
 class TestPasswordResetConfirm:
@@ -313,7 +313,7 @@ class TestPasswordResetConfirm:
         assert response.status_code == 401
 
 
-# ─── ME ──────────────────────────────────────────────────────────────────────
+# ME──
 
 @pytest.mark.django_db
 class TestMe:
@@ -330,7 +330,7 @@ class TestMe:
         assert response.status_code == 401
 
 
-# ─── PASSWORD HASHING ────────────────────────────────────────────────────────
+# PASSWORD HASHING──
 
 @pytest.mark.django_db
 class TestPasswordHashing:
@@ -338,7 +338,7 @@ class TestPasswordHashing:
         assert regular_user.password.startswith('bcrypt_sha256$')
 
 
-# ─── ADMIN CREATE USER ───────────────────────────────────────────────────────
+# ADMIN CREATE USER─
 
 @pytest.mark.django_db
 class TestAdminCreateUser:
@@ -458,7 +458,7 @@ class TestAdminCreateUser:
         assert login_resp3.status_code == 401
 
 
-# ─── ADMIN LIST USERS ─────────────────────────────────────────────────────────
+# ADMIN LIST USERS
 
 @pytest.mark.django_db
 class TestAdminListUsers:
@@ -514,7 +514,7 @@ class TestAdminListUsers:
             assert field in user_data
 
 
-# ─── UPDATE PROFILE ───────────────────────────────────────────────────────────
+# UPDATE PROFILE──
 
 @pytest.mark.django_db
 class TestUpdateProfile:
@@ -575,7 +575,7 @@ class TestUpdateProfile:
         assert regular_user.role  == original_role
 
 
-# ─── CHANGE PASSWORD ──────────────────────────────────────────────────────────
+# CHANGE PASSWORD─
 
 @pytest.mark.django_db
 class TestChangePassword:
@@ -659,7 +659,7 @@ class TestChangePassword:
         assert response.status_code == 401
 
 
-# ─── Tests Nouveaux : Logo Email, 48h Expiration, Rôles Restreints ───────────
+# Tests Nouveaux : Logo Email, 48h Expiration, Rôles Restreints──
 
 @pytest.mark.django_db
 class TestUserCreationAndLogin:

@@ -1,16 +1,3 @@
-"""Module 3 — UC-08 : Import CSV de création de capteurs.
-
-Ce module est **distinct** de ``readings_io.py`` :
-- ``sensors_io.py``  : CSV → création de ``Sensor`` (cet import) ;
-- ``readings_io.py`` : CSV / JSON → création de ``Reading`` (mesures IoT).
-
-Règles :
-- ``sensor_id`` est obligatoire et unique (aucun doublon créé) ;
-- chaque ligne doit référencer une **machine existante** via
-  ``machine_identifiant`` ; aucune machine n'est créée automatiquement ;
-- seuls les types de capteurs déjà définis dans le projet sont acceptés ;
-- ``frequency_seconds`` est déjà exprimé en secondes : aucune conversion.
-"""
 from __future__ import annotations
 
 import csv
@@ -91,10 +78,10 @@ FALSY = {'false', '0', 'non', 'no', 'inactif', 'inactive', 'faux'}
 PREVIEW_LIMIT = 50
 
 
-# ── Utilitaires de lecture ────────────────────────────────────────────────────
+#  Utilitaires de lecture 
 
 def _decode(file_obj):
-    """Décode un fichier CSV en testant plusieurs encodages courants."""
+    
     raw = file_obj.read()
     for encoding in ('utf-8-sig', 'utf-8', 'latin1', 'cp1252'):
         try:
@@ -105,10 +92,7 @@ def _decode(file_obj):
 
 
 def parse_sensor_csv(file_obj):
-    """Lit un CSV de capteurs.
-
-    Retourne ``(columns, rows)`` : la liste des en-têtes bruts et les lignes.
-    """
+    
     content = _decode(file_obj)
     first_line = content.split('\n', 1)[0] if content else ''
     delimiter = ';' if ';' in first_line and ',' not in first_line else ','
@@ -118,7 +102,7 @@ def parse_sensor_csv(file_obj):
 
 
 def _canonical_columns(columns):
-    """Traduit les en-têtes bruts en noms de colonnes canoniques."""
+    
     mapped = []
     for column in columns:
         if column is None:
@@ -129,7 +113,7 @@ def _canonical_columns(columns):
 
 
 def normalize_sensor_row(raw_row):
-    """Normalise les en-têtes et les valeurs d'une ligne CSV de capteurs."""
+    
     normalized = {}
     for key, value in raw_row.items():
         if key is None:
@@ -185,12 +169,7 @@ def _parse_bool(raw, row_errors):
 
 
 def _resolve_frequency_seconds(normalized, row_errors):
-    """Résout la fréquence en secondes.
-
-    ``frequency_seconds`` est la colonne canonique (aucune conversion).
-    Par compatibilité, ``frequence_minutes`` est acceptée et explicitement
-    convertie en secondes (× 60), car l'en-tête indique des minutes.
-    """
+   
     raw_seconds = normalized.get('frequency_seconds', '')
     if raw_seconds not in (None, ''):
         value = _parse_int(raw_seconds, 'frequency_seconds', row_errors)
@@ -211,15 +190,10 @@ def _resolve_frequency_seconds(normalized, row_errors):
     return None
 
 
-# ── Analyse / import ──────────────────────────────────────────────────────────
+#  Analyse / import 
 
 def import_sensors_from_csv(file_obj, dry_run=False):
-    """Analyse puis (optionnellement) crée des capteurs depuis un CSV.
-
-    Retourne un rapport stable pour l'API :
-    ``imported``, ``rejected``, ``duplicates``, ``errors``, ``total_rows``,
-    ``preview_items``.
-    """
+    
     raw_columns, rows = parse_sensor_csv(file_obj)
     columns = _canonical_columns(raw_columns)
 
@@ -258,7 +232,7 @@ def import_sensors_from_csv(file_obj, dry_run=False):
 
         row_errors = []
 
-        # ── Machine existante (jamais créée automatiquement) ──────────────
+        #  Machine existante 
         machine_identifiant = normalized.get('machine_identifiant', '').strip()
         machine = None
         if not machine_identifiant:
@@ -270,20 +244,20 @@ def import_sensors_from_csv(file_obj, dry_run=False):
             if machine is None:
                 row_errors.append(f'Machine introuvable : {machine_identifiant}')
 
-        # ── Type de capteur ───────────────────────────────────────────────
+        #  Type de capteur 
         sensor_type = normalized.get('type', '').strip().upper()
         if not sensor_type or sensor_type not in VALID_SENSOR_TYPES:
             row_errors.append('Type de capteur invalide')
 
-        # ── Unité ─────────────────────────────────────────────────────────
+        #  Unité 
         unit = normalized.get('unit', '').strip()
         if not unit:
             row_errors.append('unit requis')
 
-        # ── Fréquence (secondes canoniques, minutes converties si fournies) ─
+        #  Fréquence 
         frequency = _resolve_frequency_seconds(normalized, row_errors)
 
-        # ── Seuils ────────────────────────────────────────────────────────
+        #  Seuils 
         threshold_min = _parse_optional_float(normalized.get('threshold_min'), 'threshold_min', row_errors)
         threshold_max = _parse_optional_float(normalized.get('threshold_max'), 'threshold_max', row_errors)
         if (
@@ -295,7 +269,7 @@ def import_sensors_from_csv(file_obj, dry_run=False):
                 'Le seuil minimum doit être inférieur au seuil maximum'
             )
 
-        # ── Statut actif ──────────────────────────────────────────────────
+        #  Statut actif 
         active = _parse_bool(normalized.get('active'), row_errors)
 
         sensor_role = normalized.get('sensor_role', 'other').strip().lower() or 'other'

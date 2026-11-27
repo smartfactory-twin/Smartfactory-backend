@@ -1,18 +1,3 @@
-"""Module 4 — Inspection visuelle : couche de service d'analyse IA.
-
-Le service expose un backend de démonstration et un backend Ultralytics/YOLO
-configurable. Le backend YOLO attend un modèle de détection entraîné avec des
-classes de défauts reconnues; aucun poids n'est livré avec le dépôt.
-
-Contrat de `analyze_image(image)` :
-    {
-        "defect_detected": bool,
-        "defect_type": str | None,
-        "confidence": float,        # 0.0 – 1.0
-        "localization": str | None,
-        "comment": str,
-    }
-"""
 import hashlib
 import os
 import unicodedata
@@ -22,7 +7,6 @@ from django.conf import settings
 
 
 class VisionAIService:
-    """Interface d'un service d'analyse d'image."""
 
     name = 'base'
 
@@ -51,7 +35,6 @@ YOLO_DEFECT_LABELS = {
 
 
 class UltralyticsVisionAIService(VisionAIService):
-    """Analyse une image avec des poids de détection Ultralytics locaux."""
 
     name = 'yolo'
 
@@ -217,10 +200,7 @@ VISION_SERVICES = {
 
 
 def get_vision_service():
-    """Retourne l'implémentation de `VisionAIService` configurée.
-
-    Sélection via `settings.VISION_AI_BACKEND` (`mock` ou `yolo`).
-    """
+    
     backend = getattr(settings, 'VISION_AI_BACKEND', 'mock')
     service_cls = VISION_SERVICES.get(backend)
     if service_cls is None:
