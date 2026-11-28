@@ -7,6 +7,7 @@ import pytest
 from django.conf import settings
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -26,6 +27,22 @@ def transcription_user(db):
         email='transcribe-operator@test.local', password='Test@123456', role='OPERATEUR',
         nom='Operator', prenom='Transcription',
     )
+
+
+def test_transcription_configuration_rejects_http_hostname_prefix_spoofing():
+    from apps.voice.transcription import TranscriptionConfigurationError, _configuration
+
+    with override_settings(
+        TRANSCRIPTION_BASE_URL='http://localhost.attacker.invalid/v1',
+        TRANSCRIPTION_API_KEY='test-key',
+        LLM_BASE_URL='',
+        LLM_API_KEY='',
+        TRANSCRIPTION_MODEL='test-model',
+        TRANSCRIPTION_LANGUAGE='fr',
+        LLM_TIMEOUT_SECONDS=10,
+    ):
+        with pytest.raises(TranscriptionConfigurationError):
+            _configuration()
 
 
 def auth_client(user=None):
