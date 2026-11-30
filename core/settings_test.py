@@ -18,7 +18,9 @@ PASSWORD_RESET_TIMEOUT = 3600
 REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
     'anon': '1000/hour',
     'user': '1000/hour',
-    'login': '1000/min',
+    # Le suite d'API complète dépasse 1 000 connexions simulées par minute.
+    # Garder le throttling actif en production, mais éviter les 429 artificiels en test.
+    'login': '100000/min',
     'password_reset': '1000/hour',
     'voice_agent': '1000/min',
     'voice_transcribe': '1000/min',

@@ -4,6 +4,7 @@ import logging
 import re
 import uuid
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from django.conf import settings
@@ -43,7 +44,17 @@ def _configuration():
     timeout = settings.LLM_TIMEOUT_SECONDS
     if not base_url or not model or not language or not api_key or timeout <= 0:
         raise TranscriptionConfigurationError('Configuration de transcription incomplète ou invalide.')
-    if not base_url.startswith(('https://', 'http://localhost', 'http://127.0.0.1')):
+    parsed_url = urlsplit(base_url)
+    local_hosts = {'localhost', '127.0.0.1', '::1'}
+    if (
+        not parsed_url.hostname
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+        or not (
+            parsed_url.scheme == 'https'
+            or (parsed_url.scheme == 'http' and parsed_url.hostname.lower() in local_hosts)
+        )
+    ):
         raise TranscriptionConfigurationError('TRANSCRIPTION_BASE_URL doit être HTTPS, sauf fournisseur local.')
     if not user_agent:
         raise TranscriptionConfigurationError('LLM_USER_AGENT ne peut pas être vide.')
@@ -88,7 +99,8 @@ def transcribe(audio_file):
                 'User-Agent': user_agent,
             },
         )
-        with urlopen(request, timeout=timeout) as response:
+        # The URL scheme and hostname are validated in _configuration.
+        with urlopen(request, timeout=timeout) as response:  # nosec B310
             payload = json.loads(response.read(1_000_001).decode('utf-8'))
     except HTTPError as exc:
         try:

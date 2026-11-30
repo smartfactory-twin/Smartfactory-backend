@@ -2,6 +2,7 @@
 import json
 import logging
 import re
+from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -48,7 +49,17 @@ def _configuration():
         raise LLMConfigurationError('Configuration LLM incomplète ou invalide.')
     if not api_key and provider.lower() not in {'ollama', 'local'}:
         raise LLMConfigurationError('La clé API LLM est absente.')
-    if not base_url.startswith(('https://', 'http://localhost', 'http://127.0.0.1')):
+    parsed_url = urlsplit(base_url)
+    local_hosts = {'localhost', '127.0.0.1', '::1'}
+    if (
+        not parsed_url.hostname
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+        or not (
+            parsed_url.scheme == 'https'
+            or (parsed_url.scheme == 'http' and parsed_url.hostname.lower() in local_hosts)
+        )
+    ):
         raise LLMConfigurationError('LLM_BASE_URL doit être HTTPS, sauf pour un fournisseur local.')
     return base_url, model, api_key, timeout
 
@@ -76,7 +87,8 @@ class OpenAICompatibleClient:
         content = []
         calls = {}
         try:
-            with urlopen(request, timeout=min(configured_timeout, timeout or configured_timeout)) as response:
+            # The URL scheme and hostname are validated in _configuration.
+            with urlopen(request, timeout=min(configured_timeout, timeout or configured_timeout)) as response:  # nosec B310
                 for raw_line in response:
                     line = raw_line.decode('utf-8', errors='replace') if isinstance(raw_line, bytes) else str(raw_line)
                     line = line.strip()
@@ -144,7 +156,8 @@ class OpenAICompatibleClient:
             headers['Authorization'] = f'Bearer {api_key}'
         request = Request(f'{base_url}/chat/completions', data=payload, headers=headers, method='POST')
         try:
-            with urlopen(request, timeout=min(configured_timeout, timeout or configured_timeout)) as response:
+            # The URL scheme and hostname are validated in _configuration.
+            with urlopen(request, timeout=min(configured_timeout, timeout or configured_timeout)) as response:  # nosec B310
                 data = json.loads(response.read(2_000_001).decode('utf-8'))
         except HTTPError as exc:
             try:

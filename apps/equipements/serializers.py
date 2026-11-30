@@ -244,7 +244,6 @@ class SensorDetailSerializer(SensorSerializer):
 
 
 class FlexibleSensorField(serializers.PrimaryKeyRelatedField):
-    """Accepte aussi bien l'ID numérique que l'identifiant unique du capteur."""
 
     def to_internal_value(self, data):
         queryset = self.get_queryset()
@@ -298,7 +297,7 @@ class ReadingSerializer(serializers.ModelSerializer):
         return attrs
 
 
-# ── Module 4 — Inspections visuelles ──────────────────────────────────────────
+#  Inspections visuelles 
 
 ALLOWED_MEDIA_CONTENT_TYPES = {
     '.jpg': {'image/jpeg', 'image/jpg'},
@@ -310,8 +309,7 @@ ALLOWED_MEDIA_EXTENSIONS = set(ALLOWED_MEDIA_CONTENT_TYPES)
 
 
 class InspectionVisuelleSerializer(serializers.ModelSerializer):
-    """Serializer de lecture : expose la machine, l'utilisateur et le résultat."""
-
+   
     machine_nom = serializers.CharField(source='machine.nom', read_only=True)
     machine_identifiant = serializers.CharField(
         source='machine.identifiant_interne', read_only=True
@@ -378,8 +376,7 @@ class InspectionVisuelleSerializer(serializers.ModelSerializer):
 
 
 class InspectionCreateSerializer(serializers.ModelSerializer):
-    """Serializer de création : machine + image (multipart)."""
-
+   
     image = serializers.FileField(required=True)
 
     class Meta:
@@ -392,7 +389,7 @@ class InspectionCreateSerializer(serializers.ModelSerializer):
         return machine
 
     def validate_image(self, image):
-        """Vérifie le format réel du média et bloque les extensions déguisées."""
+        
         max_mb = getattr(settings, 'INSPECTION_IMAGE_MAX_MB', 20)
         if max_mb and image.size > max_mb * 1024 * 1024:
             raise serializers.ValidationError(
@@ -426,8 +423,7 @@ class InspectionCreateSerializer(serializers.ModelSerializer):
 
 
 class InspectionAnnotationSerializer(serializers.Serializer):
-    """Valide l'image composée et les formes sauvées par l'éditeur canvas."""
-
+    
     image = serializers.FileField()
     annotations = serializers.JSONField(required=False, default=list)
 
@@ -460,15 +456,10 @@ class InspectionAnnotationSerializer(serializers.Serializer):
         return value
 
 
-# ── Périmètres d'accès (UserScope) ─────────────────────────────────────────────
+#  Périmètres d'accès (UserScope) 
 
 class UserScopeSerializer(serializers.ModelSerializer):
-    """Affectation d'un utilisateur à un périmètre de la hiérarchie.
-
-    Expose une lecture « chemin » (`libelle`) ainsi que les machines
-    réellement ouvertes par *cette* affectation, pour que le frontend
-    n'ait aucune logique d'accès à recalculer.
-    """
+    
 
     utilisateur_nom = serializers.SerializerMethodField()
     niveau           = serializers.SerializerMethodField()
@@ -523,7 +514,7 @@ class UserScopeSerializer(serializers.ModelSerializer):
         return None
 
     def get_libelle(self, obj):
-        """Chemin lisible : « Usine → Zone → Ligne » ou « Machine »."""
+       
         if obj.machine_id:
             return obj.machine.nom
         if obj.ligne_id:
@@ -535,7 +526,7 @@ class UserScopeSerializer(serializers.ModelSerializer):
         return '—'
 
     def _machines(self, obj):
-        """Machines ouvertes par CETTE affectation (source : scope_machine_q)."""
+        
         from .permissions import scope_machine_q
         return Machine.objects.filter(scope_machine_q(obj)).order_by('nom', 'id')
 
@@ -554,12 +545,7 @@ class UserScopeSerializer(serializers.ModelSerializer):
         return self._machines(obj).count()
 
     def get_cible_ids(self, obj):
-        """IDs de la chaîne Usine → Zone → Ligne de la cible de l'affectation.
-
-        Permet au frontend de pré-remplir le sélecteur hiérarchique sans
-        refaire la remontée d hierarchie (utile pour modifier une affectation
-        ciblant une machine, qui n'expose pas directement sa ligne).
-        """
+       
         ligne = None
         if obj.ligne_id:
             ligne = obj.ligne
@@ -579,7 +565,7 @@ class UserScopeSerializer(serializers.ModelSerializer):
         return obj.est_active()
 
     def validate(self, attrs):
-        """Refuse toute combinaison incohérente (contrôle serveur)."""
+        
         base = {
             'usine': attrs.get('usine', getattr(self.instance, 'usine', None)),
             'zone': attrs.get('zone', getattr(self.instance, 'zone', None)),
@@ -596,11 +582,7 @@ class UserScopeSerializer(serializers.ModelSerializer):
 
 
 class UserScopeBulkCreateSerializer(serializers.Serializer):
-    """Payload `perimetres` envoyé à la création d'un utilisateur.
-
-    Format : [{ "usine": 1 }, { "zone": 2 }, { "ligne": 3 }, { "machine": 4 }]
-    """
-
+    
     perimetres = UserScopeSerializer(many=True, required=False)
 
     def create(self, validated_data):
@@ -608,12 +590,7 @@ class UserScopeBulkCreateSerializer(serializers.Serializer):
 
 
 class MonPerimetreSerializer(serializers.Serializer):
-    """Vue résolue du périmètre de l'utilisateur *courant*.
-
-    S'appuie directement sur `scope_queryset_machine()` / `accessible_machine_ids()` :
-    le backend reste l'unique source de vérité, le frontend ne fait que l'afficher.
-    """
-
+    
     def to_representation(self, user):
         from .permissions import scope_queryset_machine
 

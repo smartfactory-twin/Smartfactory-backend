@@ -385,7 +385,7 @@ class CustomTokenRefreshView(TokenRefreshView):
     permission_classes = [AllowAny]
 
 
-# ─── Inscription ──────────────────────────────────────────────────────────────
+# Inscription
 @extend_schema(
     tags=['Authentification'],
     summary='Inscription utilisateur',
@@ -603,7 +603,7 @@ class PasswordResetView(APIView):
         )
 
 
-# ─── Confirmation de réinitialisation de mot de passe ────────────────────────
+# Confirmation de réinitialisation de mot de passe
 @extend_schema(
     tags=['Authentification'],
     summary='Confirmation de réinitialisation de mot de passe',
@@ -958,7 +958,7 @@ class AdminUserCreateView(generics.CreateAPIView):
         )
 
 
-# ─── Liste des utilisateurs (ADMIN) ─────────────────────────────────────────
+# Liste des utilisateurs (ADMIN)
 @extend_schema(
     tags=['Authentification'],
     summary='Liste des utilisateurs (ADMIN)',

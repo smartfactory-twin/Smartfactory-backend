@@ -58,7 +58,7 @@ class UsineViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='hierarchie',
             permission_classes=[IsAuthenticated])
     def hierarchie(self, request, pk=None):
-        """Retourne l'arbre complet : usine → zones → lignes → machines → composants."""
+        
         usine = self.get_object()
         serializer = UsineHierarchieSerializer(usine)
         return Response(serializer.data)
@@ -66,13 +66,13 @@ class UsineViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], url_path='export_csv',
             permission_classes=[IsAdminRole])
     def export_csv(self, request):
-        """Export complet de la hiérarchie Usine → Zone → Ligne → Machine → Composant en CSV."""
+       
         return export_hierarchy_csv()
 
     @action(detail=False, methods=['post'], url_path='preview_csv',
             permission_classes=[IsAdminRole])
     def preview_csv(self, request):
-        """Prévisualisation et validation du fichier CSV de hiérarchie avant import."""
+        
         file = request.FILES.get('file')
         if not file:
             return Response({'detail': 'Aucun fichier fourni.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -86,7 +86,7 @@ class UsineViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='import_csv',
             permission_classes=[IsAdminRole])
     def import_csv(self, request):
-        """Importation effective des données validées du CSV de hiérarchie."""
+        
         file = request.FILES.get('file')
         if not file:
             return Response({'detail': 'Aucun fichier fourni.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -160,7 +160,7 @@ class MachineViewSet(viewsets.ModelViewSet):
     ordering_fields = ['nom', 'created_at', 'statut']
 
     def get_queryset(self):
-        """Restreint la liste ET le détail au périmètre d'affectation (backend)."""
+        
         queryset = scope_queryset_machine(super().get_queryset(), self.request.user)
         # Les composants et documents ne figurent pas dans le serializer de liste.
         # Ne les précharge que pour les vues de détail qui les exposent.
@@ -177,7 +177,7 @@ class MachineViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='statistiques')
     def statistiques(self, request):
-        """Compte les machines par statut sans sérialiser toute la liste."""
+       
         machines = scope_queryset_machine(Machine.objects.all(), request.user)
         counts = {
             row['statut']: row['total']
@@ -188,12 +188,12 @@ class MachineViewSet(viewsets.ModelViewSet):
             'par_statut': counts,
         })
 
-    # ── Composants inline ─────────────────────────────────────────────────────
+    #  Composants inline 
 
     @action(detail=True, methods=['get'], url_path='composants',
             permission_classes=[IsAuthenticated, ScopedMachineAccess])
     def list_composants(self, request, pk=None):
-        """GET /api/equipements/machines/{id}/composants/"""
+       
         machine = self.get_object()
         qs = machine.composants.all()
         serializer = ComposantSerializer(qs, many=True)
@@ -202,7 +202,7 @@ class MachineViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='composants/add',
             permission_classes=[IsAdminOrReadOnly, ScopedMachineAccess])
     def add_composant(self, request, pk=None):
-        """POST /api/equipements/machines/{id}/composants/add/"""
+        
         machine = self.get_object()
         data = request.data.copy()
         data['machine'] = machine.id
@@ -211,8 +211,7 @@ class MachineViewSet(viewsets.ModelViewSet):
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-    # ── Import CSV ────────────────────────────────────────────────────────────
-
+    #  Import CSV
     @action(detail=False, methods=['post'], url_path='import_csv')
     def import_csv(self, request):
         file = request.FILES.get('file')
@@ -289,7 +288,7 @@ class MachineViewSet(viewsets.ModelViewSet):
 
         return Response({'created': created_count, 'errors': errors}, status=status.HTTP_200_OK)
 
-    # ── Upload document ───────────────────────────────────────────────────────
+    # Upload document 
 
     @action(detail=True, methods=['post'], url_path='upload_document')
     def upload_document(self, request, pk=None):
@@ -316,7 +315,7 @@ class ComposantViewSet(viewsets.ModelViewSet):
     filterset_fields = ['machine']
 
     def get_queryset(self):
-        """Restreint les composants aux machines du périmètre de l'utilisateur."""
+       
         return scope_queryset_machine_child(super().get_queryset(), self.request.user)
 
 
@@ -328,11 +327,11 @@ class DocumentViewSet(viewsets.ModelViewSet):
     filterset_fields = ['machine']
 
     def get_queryset(self):
-        """Restreint les documents aux machines du périmètre de l'utilisateur."""
+       
         return scope_queryset_machine_child(super().get_queryset(), self.request.user)
 
 
-# ── Capteurs ────────────────────────────────────────────────────────────────────
+#  Capteurs
 
 class SensorViewSet(viewsets.ModelViewSet):
     queryset = Sensor.objects.select_related('machine', 'machine__ligne_production',
@@ -345,7 +344,7 @@ class SensorViewSet(viewsets.ModelViewSet):
     ordering_fields = ['nom', 'identifiant', 'created_at']
 
     def get_queryset(self):
-        """Restreint les capteurs aux machines du périmètre de l'utilisateur."""
+        
         return scope_queryset_sensor(super().get_queryset(), self.request.user)
 
     def get_serializer_class(self):
@@ -358,11 +357,7 @@ class SensorViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='preview_csv',
             permission_classes=[IsAdminRole])
     def preview_csv(self, request):
-        """UC-08 : valide un CSV de capteurs sans rien insérer.
-
-        Colonnes attendues : sensor_id, name, machine_identifiant, type, unit,
-        frequency_seconds, threshold_min, threshold_max, active, description.
-        """
+        
         file = request.FILES.get('file')
         if not file:
             return Response({'detail': 'Aucun fichier fourni.'},
@@ -377,7 +372,7 @@ class SensorViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='import_csv',
             permission_classes=[IsAdminRole])
     def import_csv(self, request):
-        """UC-08 : crée des capteurs depuis un CSV (jamais de mesures)."""
+       
         file = request.FILES.get('file')
         if not file:
             return Response({'detail': 'Aucun fichier fourni.'},
@@ -390,7 +385,7 @@ class SensorViewSet(viewsets.ModelViewSet):
         return Response(report, status=status.HTTP_200_OK)
 
 
-# ── Lectures ────────────────────────────────────────────────────────────────────
+#  Lectures 
 
 class ReadingPagination(PageNumberPagination):
     page_size = 25
@@ -427,7 +422,7 @@ class ReadingViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='preview_csv',
             permission_classes=[ReadingAccessPermission])
     def preview_csv(self, request):
-        """Valide un CSV de mesures sans rien insérer (prévisualisation)."""
+        
         file = request.FILES.get('file')
         if not file:
             return Response({'detail': 'Aucun fichier fourni.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -441,7 +436,7 @@ class ReadingViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='import_csv',
             permission_classes=[ReadingAccessPermission])
     def import_csv(self, request):
-        """Importe un CSV de mesures (sensor_id, timestamp, value)."""
+        
         file = request.FILES.get('file')
         if not file:
             return Response({'detail': 'Aucun fichier fourni.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -455,7 +450,7 @@ class ReadingViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='preview_json',
             permission_classes=[ReadingAccessPermission])
     def preview_json(self, request):
-        """Valide un tableau JSON de mesures sans rien insérer."""
+        
         data = request.data
         if not isinstance(data, list):
             return Response({'detail': 'Un tableau JSON est requis.'},
@@ -470,7 +465,7 @@ class ReadingViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='import_json',
             permission_classes=[ReadingAccessPermission])
     def import_json(self, request):
-        """Importe un tableau JSON de mesures."""
+        
         data = request.data
         if not isinstance(data, list):
             return Response({'detail': 'Un tableau JSON est requis.'},

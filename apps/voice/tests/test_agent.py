@@ -409,6 +409,19 @@ def test_provider_error_logs_diagnostics_without_api_key_or_jwt(
     assert len(diagnostic.split('provider_body=', 1)[1]) == 500
 
 
+def test_llm_configuration_rejects_http_hostname_prefix_spoofing():
+    from apps.voice.llm import LLMConfigurationError, _configuration
+
+    with override_settings(
+        LLM_PROVIDER='local',
+        LLM_BASE_URL='http://localhost.attacker.invalid/v1',
+        LLM_MODEL='test-model',
+        LLM_API_KEY='',
+        LLM_TIMEOUT_SECONDS=10,
+    ), pytest.raises(LLMConfigurationError):
+        _configuration()
+
+
 @pytest.mark.django_db
 def test_llm_request_sends_configured_user_agent_without_changing_payload(monkeypatch):
     from apps.voice.llm import OpenAICompatibleClient

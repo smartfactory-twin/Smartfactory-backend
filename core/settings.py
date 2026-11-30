@@ -18,6 +18,7 @@ DJANGO_APPS = [
     'django.contrib.messages',
 ]
 THIRD_PARTY_APPS = [
+    'django_prometheus',
     'channels',
     'rest_framework',
     'rest_framework_simplejwt',
@@ -37,6 +38,7 @@ INSTALLED_APPS = ['daphne'] + DJANGO_APPS + ['django.contrib.staticfiles'] + THI
 
 # ─── Middleware ────────────────────────────────────────────────────────────────
 MIDDLEWARE = [
+    'django_prometheus.middleware.PrometheusBeforeMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -46,6 +48,7 @@ MIDDLEWARE = [
     'apps.accounts.middleware.ApiAuditMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django_prometheus.middleware.PrometheusAfterMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'

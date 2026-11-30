@@ -1,8 +1,3 @@
-"""SKAB benchmark training/evaluation pipeline (not wired to the API).
-
-All windows are time based. Experiment CSVs are groups: a file is never split
-between train, calibration, validation, and final test.
-"""
 from __future__ import annotations
 
 import csv
@@ -77,7 +72,7 @@ def anomaly_type_for_file(path: str | Path) -> str:
 
 
 def _allocate_counts(count: int, ratios: dict[str, float]) -> dict[str, int]:
-    """Largest-remainder allocation with stable train/calibration/test ties."""
+    
     names = ('train', 'calibration', 'test')
     quotas = {name: count * ratios.get(name, 0.0) for name in names}
     allocated = {name: math.floor(quotas[name]) for name in names}
@@ -93,7 +88,7 @@ def stratified_file_split(
     seed: int = SEED,
     ratios: dict[str, float] | None = None,
 ) -> dict[str, list[str]]:
-    """Split experiment file paths by folder, deterministically and disjointly."""
+    
     ratios = ratios or {'train': 0.6, 'calibration': 0.2, 'test': 0.2}
     if set(ratios) != {'train', 'calibration', 'test'}:
         raise ValueError('Les ratios doivent définir train, calibration et test.')
@@ -123,7 +118,7 @@ def stratified_file_split(
 
 
 def make_group_folds(files: list[str] | tuple[str, ...], n_splits: int = FOLD_COUNT, seed: int = SEED):
-    """Return stratified group folds, using each file as a single indivisible group."""
+   
     from sklearn.model_selection import StratifiedGroupKFold
     import numpy as np
 
@@ -159,7 +154,7 @@ def _parse_timestamp(value: str, file: Path, line_number: int) -> datetime:
 
 
 def read_skab_csv(path: str | Path, *, labeled: bool = True) -> list[dict]:
-    """Read one SKAB file; preserve the source sensor-column names verbatim."""
+    
     path = Path(path)
     with path.open('r', encoding='utf-8-sig', newline='') as source:
         reader = csv.DictReader(source, delimiter=';')
@@ -223,12 +218,7 @@ def make_time_windows(
     *,
     labeled: bool = True,
 ) -> list[Window]:
-    """Create trailing `[t-window_seconds, t]` windows from actual timestamps.
-
-    No interpolation/resampling is performed. A window label is the label on
-    its right-edge observation; changepoint is retained separately for delay.
-    The first `window_seconds` of each experiment are omitted.
-    """
+   
     if window_seconds <= 0:
         raise ValueError('window_seconds doit être strictement positif.')
     ordered = sorted(records, key=lambda record: record['timestamp'])
@@ -338,7 +328,7 @@ def _group_windows(windows: list[Window]) -> dict[str, list[Window]]:
 
 
 def _evaluation_labels(windows: list[Window]):
-    """Pre-changepoint observations are normal for alarm scoring, by policy."""
+    
     import numpy as np
 
     labels = np.asarray([window.anomaly for window in windows], dtype=np.int8)
@@ -376,7 +366,7 @@ def _confusion_metrics(labels, predictions) -> dict:
 
 
 def evaluate_scores(windows: list[Window], scores, threshold: float) -> dict:
-    """Evaluate alarms; early alarms before a file's first changepoint are FPs."""
+    
     import numpy as np
 
     scores = np.asarray(scores, dtype=float)
@@ -456,7 +446,7 @@ def _aggregate_groups(by_file: dict, field: str) -> dict:
 
 
 def _statistical_reference_fit(normal_windows: list[Window]):
-    """Median/MAD reference trained exclusively on anomaly-free windows."""
+    
     import numpy as np
 
     matrix = _matrix(normal_windows)
@@ -593,7 +583,7 @@ def _model_summary(model, metrics: dict) -> dict:
 
 
 def train_skab_model(data_dir: str | Path = DATA_DIR, artifact_path: str | Path = ARTIFACT_PATH, seed: int = SEED) -> dict:
-    """Train, select without final-test access, evaluate once, and save outputs."""
+   
     import joblib
     import numpy as np
     import sklearn
@@ -815,7 +805,7 @@ def _cross_validate_statistical(train_files: list[str], windows_by_file: dict[st
 
 
 def skab_artifact_status() -> dict:
-    """Return cached model/report readiness without altering the artifacts."""
+    
     if not ARTIFACT_PATH.is_file():
         return {
             'ready': False,

@@ -5,6 +5,7 @@ import logging
 from django.conf import settings
 from django.db import IntegrityError, transaction
 
+from .metrics import alertes_creees
 from .models import ORDRE_NIVEAUX, Alerte
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,11 @@ def _ouvrir_ou_incrementer(capteur, reading, depassement) -> dict:
 
     from .notifications import NotificationService
     NotificationService.dispatch(alerte, evenement=NotificationService.EVENEMENT_CREATION)
+    # Publish the metric only after the database transaction commits so a
+    # rolled-back alert is never counted as a generated business event.
+    transaction.on_commit(
+        lambda severite=alerte.niveau: alertes_creees.labels(severite=severite).inc()
+    )
 
     return {'action': 'creee', 'alerte': alerte}
 

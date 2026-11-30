@@ -585,3 +585,14 @@ class TestInspectionResultFields:
         assert r.status_code == 200
         confidences = [row['confidence'] for row in r.data['results']]
         assert confidences == sorted(confidences)
+
+@pytest.mark.django_db
+def test_inspection_rejects_mime_mismatch(api_client, admin_user, machine):
+    api_client.force_authenticate(admin_user)
+    bad = SimpleUploadedFile('photo.png', make_png().read(), content_type='application/pdf')
+    response = api_client.post('/api/inspections/', {
+        'machine': machine.id, 'image': bad,
+    }, format='multipart')
+    assert response.status_code == 400
+    assert 'MIME' in str(response.data['image'])
+    assert InspectionVisuelle.objects.count() == 0
