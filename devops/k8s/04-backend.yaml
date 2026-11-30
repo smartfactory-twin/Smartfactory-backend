@@ -10,7 +10,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: migrate
-          image: smartfactory-backend:1.0
+          image: smartfactory-backend:1.1
           imagePullPolicy: Never
           args:
             - python
@@ -28,7 +28,7 @@ metadata:
   name: backend
   namespace: smartfactory
 spec:
-  replicas: 3
+  replicas: 1
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -44,7 +44,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: smartfactory-backend:1.0
+          image: smartfactory-backend:1.1
           imagePullPolicy: Never
           args:
             - daphne

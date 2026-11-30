@@ -1,0 +1,15 @@
+adminUser: admin
+adminPassword: smartfactory-demo
+
+service:
+  type: ClusterIP
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://promgraf-prometheus-server.default.svc.cluster.local
+        isDefault: true

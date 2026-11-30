@@ -1,0 +1,8 @@
+extraScrapeConfigs: |
+  - job_name: smartfactory-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - backend.smartfactory.svc.cluster.local:8000
+        labels:
+          app: smartfactory-backend

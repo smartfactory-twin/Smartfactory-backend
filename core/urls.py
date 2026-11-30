@@ -13,6 +13,7 @@ from apps.equipements.ai_prediction_views import AnomalyAnalysisAPIView, WhatIfA
 from apps.equipements.ai_readiness_views import AiReadinessAPIView
 
 urlpatterns = [
+    path('', include('django_prometheus.urls')),
     path('admin/', admin.site.urls),
     path('api/auth/', include('apps.accounts.urls')),
     path('api/voice/', include('apps.voice.urls')),
