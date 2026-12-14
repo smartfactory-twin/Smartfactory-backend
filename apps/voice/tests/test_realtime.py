@@ -173,7 +173,7 @@ def test_stream_uses_read_only_proposal_and_never_executes_confirmation(voice_us
         unite='°C', message='Seuil dépassé', date_declenchement='2026-11-20T10:00:00Z',
         derniere_occurrence='2026-11-20T10:00:00Z')
     conversation = VoiceConversation.objects.create(utilisateur=voice_user, messages=[],
-        expires_at='2026-12-01T00:00:00Z')
+        expires_at=timezone.now() + timezone.timedelta(minutes=2))
     proposal = VoiceActionProposal.objects.create(
         utilisateur=voice_user, conversation=conversation, outil='acknowledge_alert',
         parametres={'commentaire': 'pièce remplacée'}, parametres_hash='x',
