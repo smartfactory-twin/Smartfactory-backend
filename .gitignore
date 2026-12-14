@@ -62,3 +62,8 @@ build/
 
 # Migrations compilées (garder les .py, ignorer __pycache__)
 **/migrations/__pycache__/
+
+# Terraform (ne pas versionner les providers téléchargés ni les states)
+**/.terraform/
+*.tfstate
+*.tfstate.*

@@ -81,7 +81,7 @@ CHANNEL_LAYERS = {
 # ─── Base de données PostgreSQL ───────────────────────────────────────────────
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
+        'ENGINE': 'django_prometheus.db.backends.postgresql',
         'NAME':     config('DB_NAME',     default='smartfactory_db'),
         'USER':     config('DB_USER',     default='postgres'),
         'PASSWORD': config('DB_PASSWORD', default='postgres'),

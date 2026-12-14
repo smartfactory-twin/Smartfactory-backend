@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend-monitor
+  namespace: smartfactory
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - smartfactory
+  selector:
+    matchLabels:
+      app: backend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      relabelings:
+        - targetLabel: app
+          replacement: smartfactory-backend
