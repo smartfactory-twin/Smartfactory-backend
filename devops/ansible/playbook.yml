@@ -1,0 +1,160 @@
+---
+- name: Préparer Minikube et déployer SmartFactory avec sa supervision
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    project_root: "{{ playbook_dir }}/../.."
+    monitoring_values: "{{ project_root }}/devops/monitoring/kube-prometheus-values.yaml"
+    servicemonitor_manifest: "{{ project_root }}/devops/monitoring/servicemonitor.yaml"
+    dashboard_json: "{{ project_root }}/devops/monitoring/dashboards/smartfactory-backend.json"
+    application_chart: "{{ project_root }}/devops/helm/smartfactory"
+    backend_image_tag: "1.1"
+    frontend_image_tag: "1.0"
+    grafana_admin_password: "smartfactory-demo"
+    monitoring_chart_version: "96.2.1"
+
+  tasks:
+    - name: Vérifier les outils requis
+      ansible.builtin.command:
+        argv:
+          - "{{ item }}"
+          - version
+      loop:
+        - minikube
+        - kubectl
+        - helm
+      changed_when: false
+
+    - name: Démarrer ou vérifier Minikube avec Docker
+      ansible.builtin.command:
+        argv:
+          - minikube
+          - start
+          - --driver=docker
+      register: minikube_start
+      changed_when: "'Done!' in minikube_start.stdout or 'Starting' in minikube_start.stdout"
+
+    - name: Activer Ingress NGINX pour le chart de l'application
+      ansible.builtin.command:
+        argv:
+          - minikube
+          - addons
+          - enable
+          - ingress
+      changed_when: false
+
+    - name: Créer le namespace applicatif
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - create
+          - namespace
+          - smartfactory
+      register: create_namespace
+      changed_when: create_namespace.rc == 0
+      failed_when: create_namespace.rc != 0 and 'AlreadyExists' not in create_namespace.stderr
+
+    - name: Ajouter le dépôt Helm Prometheus Community
+      ansible.builtin.command:
+        argv:
+          - helm
+          - repo
+          - add
+          - prometheus-community
+          - https://prometheus-community.github.io/helm-charts
+          - --force-update
+      changed_when: false
+
+    - name: Mettre à jour les index Helm
+      ansible.builtin.command:
+        argv:
+          - helm
+          - repo
+          - update
+          - prometheus-community
+      changed_when: false
+
+    - name: Installer ou mettre à jour kube-prometheus-stack
+      ansible.builtin.command:
+        argv:
+          - helm
+          - upgrade
+          - --install
+          - monitoring
+          - prometheus-community/kube-prometheus-stack
+          - --version
+          - "{{ monitoring_chart_version }}"
+          - --namespace
+          - monitoring
+          - --create-namespace
+          - --wait
+          - --timeout
+          - 10m
+          - --values
+          - "{{ monitoring_values }}"
+          - --set
+          - "grafana.adminPassword={{ grafana_admin_password }}"
+
+    - name: Déployer SmartFactory avec le chart de l'application
+      ansible.builtin.command:
+        argv:
+          - helm
+          - upgrade
+          - --install
+          - smartfactory
+          - "{{ application_chart }}"
+          - --namespace
+          - smartfactory
+          - --set
+          - "backend.image.tag={{ backend_image_tag }}"
+          - --set
+          - "backend.replicas=1"
+          - --set
+          - "frontend.image.tag={{ frontend_image_tag }}"
+          - --set
+          - "frontend.replicas=1"
+          - --wait
+          - --timeout
+          - 10m
+
+    - name: Créer le ServiceMonitor après installation des CRD Prometheus
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - apply
+          - -f
+          - "{{ servicemonitor_manifest }}"
+
+    - name: Provisionner le dashboard JSON versionné dans Grafana
+      ansible.builtin.shell: |
+        kubectl create configmap smartfactory-backend-dashboard \
+          --namespace monitoring \
+          --from-file=smartfactory-backend.json="{{ dashboard_json }}" \
+          --dry-run=client -o yaml | kubectl apply -f -
+        kubectl label configmap smartfactory-backend-dashboard \
+          --namespace monitoring grafana_dashboard=1 --overwrite
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Afficher les pods de supervision
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - get
+          - pods
+          - --namespace
+          - monitoring
+      changed_when: false
+
+    - name: Afficher les pods SmartFactory
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - get
+          - pods
+          - --namespace
+          - smartfactory
+      changed_when: false

@@ -958,7 +958,7 @@ class AdminUserCreateView(generics.CreateAPIView):
         )
 
 
-# Liste des utilisateurs (ADMIN)
+# Liste des uticd lisateurs (ADMIN)
 @extend_schema(
     tags=['Authentification'],
     summary='Liste des utilisateurs (ADMIN)',
